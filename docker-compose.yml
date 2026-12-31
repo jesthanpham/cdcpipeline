@@ -1,0 +1,70 @@
+name: cdcpipeline
+
+services:
+  postgres:
+    image: postgres:${POSTGRES_VERSION}
+    command: ["postgres", "-c", "wal_level=logical", "-c", "shared_buffers=128MB"]
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: payments}
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    ports: ["127.0.0.1:15432:5432"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U app -d iceberg -c 'select 1'"]
+      interval: 2s
+      retries: 60
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:${REDPANDA_VERSION}
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092
+    volumes: ["redpanda:/var/lib/redpanda/data"]
+    mem_limit: 1500m
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 3s
+      retries: 40
+
+  connect:
+    image: quay.io/debezium/connect:${DEBEZIUM_VERSION}
+    environment:
+      BOOTSTRAP_SERVERS: redpanda:9092
+      GROUP_ID: connect
+      CONFIG_STORAGE_TOPIC: connect_configs
+      OFFSET_STORAGE_TOPIC: connect_offsets
+      STATUS_STORAGE_TOPIC: connect_statuses
+      HEAP_OPTS: "-Xms256m -Xmx512m"
+    mem_limit: 1g
+    depends_on:
+      redpanda: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+
+  connect-init:
+    build: ./app
+    image: cdcpipeline-app
+    command: ["python", "/connect/register.py"]
+    volumes: ["./connect:/connect:ro"]
+    depends_on:
+      connect: {condition: service_started}
+      postgres: {condition: service_healthy}
+
+  load:
+    image: cdcpipeline-app
+    command: ["python", "load.py"]
+    environment: {SEED: "${SEED}", TRANSFERS_PER_SECOND: "${TRANSFERS_PER_SECOND}"}
+    mem_limit: 128m
+    init: true
+    depends_on:
+      connect-init: {condition: service_completed_successfully}
+
+volumes:
+  pgdata:
+  redpanda:
