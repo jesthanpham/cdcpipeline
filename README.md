@@ -8,9 +8,9 @@ Copies every change from a live Postgres database into Iceberg tables as it happ
 | Missing or duplicate rows after those kills | 0 |
 | Duplicate rows from the simple version, 20 kills | 2,961 |
 | Data files, before and after compaction | 1,344 → 2 |
-| p95 query time, before and after compaction | 164 ms → 28 ms (82% lower or better) |
+| p95 query time, before and after compaction | 164 ms → 28 ms (82% lower) |
 
-p95 means 95 out of 100 runs were at least this fast. Everything ran on one laptop. [What this doesn't prove](#what-this-doesnt-prove) is worth reading.
+p95 means 95 out of 100 runs were at least this fast. Everything ran on one Mac. [What this doesn't prove](#what-this-doesnt-prove) is worth reading.
 
 ## The problem
 
@@ -130,13 +130,13 @@ Stop it with `docker compose stop`. `docker compose down -v` also deletes the da
 | DuckDB | 2.0.1 | |
 | Python | 3.12 | |
 
-Pinned in `.env`, `app/requirements.txt` and the Dockerfiles. Every number here comes from these versions running together on a MacBook with an M4 and 16 GB (Docker had 10 cores and 8 GB).
+Pinned in `.env`, `app/requirements.txt` and the Dockerfiles. Every number here comes from these versions running together on a Mac with an M4 and 16 GB (Docker had 10 cores and 8 GB).
 
 ## What this doesn't prove
 
 - **Only the consumer was killed.** If Debezium or Redpanda crashes, Debezium can send a change twice under a new Redpanda position. The consumer would write it twice. The check would report it, but nothing here prevents it.
-- **It's small.** One laptop, about 150 changes a second, one consumer, one partition per topic. It says nothing about large scale.
-- **The query times are from a warm laptop.** Files were already in memory and on a local disk. On cloud storage the numbers would be different.
+- **It's small.** One Mac, about 150 changes a second, one consumer, one partition per topic. It says nothing about large scale.
+- **The query times are from a warm cache.** Files were already in memory and on a local disk. On cloud storage the numbers would be different.
 - **Snapshot cleanup needs care.** The position lives in snapshots. If cleanup leaves only compaction snapshots, the position is gone, and the consumer refuses to start rather than guess.
 - **A column added with a default value isn't fully copied.** Postgres fills in old rows without logging each one, so CDC never sees it. The check would report the difference.
 - **One gap in the check:** an account created and deleted without either change reaching Iceberg would go unnoticed.
