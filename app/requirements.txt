@@ -1,0 +1,6 @@
+pyiceberg[sql-postgres,pyarrow]==0.12.0
+pyarrow==27.0.0
+confluent-kafka==2.16.2
+psycopg[binary]==3.3.11
+duckdb==2.0.1
+pytest==8.4.2
