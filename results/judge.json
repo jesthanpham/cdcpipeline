@@ -1,0 +1,54 @@
+{
+  "clean_run": {
+    "transfers": {
+      "postgres_rows": 1503,
+      "iceberg_rows": 1503,
+      "missing": 0,
+      "never_in_postgres": 0,
+      "wrong_values": 0,
+      "unexpected_operations": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "accounts": {
+      "postgres_rows": 202,
+      "iceberg_rows": 3209,
+      "rebuilt_rows": 202,
+      "missing": 0,
+      "missing_changes": 0,
+      "never_in_postgres": 0,
+      "wrong_values": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "match": true
+  },
+  "after_damage": {
+    "transfers": {
+      "postgres_rows": 1606,
+      "iceberg_rows": 1607,
+      "missing": 1,
+      "never_in_postgres": 1,
+      "wrong_values": 0,
+      "unexpected_operations": 0,
+      "column_problems": [],
+      "changes_seen_twice": 1,
+      "duplicate_rows": 1
+    },
+    "accounts": {
+      "postgres_rows": 202,
+      "iceberg_rows": 3413,
+      "rebuilt_rows": 202,
+      "missing": 0,
+      "missing_changes": 1,
+      "never_in_postgres": 0,
+      "wrong_values": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "match": false
+  }
+}
