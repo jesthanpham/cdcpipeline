@@ -58,6 +58,9 @@ class _Output:
     def create(self, overwrite=False):
         return _HalfWritten(self._inner.create(overwrite), self._inner.location)
 
+    def __len__(self):
+        return len(self._inner)
+
     def __getattr__(self, name):
         return getattr(self._inner, name)
 
