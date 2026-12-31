@@ -1,10 +1,13 @@
-"""Times five fixed DuckDB queries over the Iceberg changelog tables.
+"""Times five fixed DuckDB queries over the Iceberg changelog tables, in several states.
 
-  python benchmark.py before    then compact, then    python benchmark.py after
+  python benchmark.py save before       remember the tables as they are now
+  python benchmark.py run               time every saved state
+
+Iceberg never changes a file in place, so an older state can still be queried after compaction.
+All states are timed in one go, in shuffled order, so a slow moment on the laptop hits them all.
 
 Every run opens a new DuckDB connection, so it pays for reading Iceberg metadata and
 opening files each time, like a new query would. Files are in the OS cache (warm).
-Queries run in shuffled order, so a slow moment on the laptop doesn't land on one query.
 """
 import json
 import math
@@ -20,6 +23,7 @@ from lake import open_catalog
 
 RUNS, WARMUPS = 100, 5
 RESULTS = Path("/results/benchmark")
+STATES = RESULTS / "states.json"
 
 QUERIES = {
     "transfers per minute": """
@@ -52,56 +56,59 @@ def connect():
     return con
 
 
-def main(label):
+def save(label):
+    """Note where the tables' metadata is now, and how many files and manifests they have."""
     RESULTS.mkdir(parents=True, exist_ok=True)
-    catalog = open_catalog()
-    tables, files = {}, {}
+    states = {} if label == "before" else json.loads(STATES.read_text())
+    states[label] = {}
     for name in ("accounts", "transfers"):
-        table = catalog.load_table(f"changelog.{name}")
-        tables[name] = f"iceberg_scan('{table.metadata_location}')"
+        table = open_catalog().load_table(f"changelog.{name}")
         data = table.inspect.data_files()
-        files[name] = {"data_files": data.num_rows, "bytes": sum(data["file_size_in_bytes"].to_pylist()),
-                       "rows": sum(data["record_count"].to_pylist())}
+        states[label][name] = {
+            "metadata": table.metadata_location, "data_files": data.num_rows,
+            "manifests": table.inspect.manifests().num_rows,
+            "bytes": sum(data["file_size_in_bytes"].to_pylist()), "rows": sum(data["record_count"].to_pylist())}
+    STATES.write_text(json.dumps(states, indent=2) + "\n")
+    print(label, {n: {k: v for k, v in s.items() if k != "metadata"} for n, s in states[label].items()})
 
-    # The window sits in the middle of the data. Pick it once and reuse it, so every label asks the same thing.
-    window = RESULTS / "window.txt"
-    if label == "before":
-        middle = connect().execute(
-            f"SELECT (min(cdc_ts) + (max(cdc_ts) - min(cdc_ts)) / 2)::VARCHAR FROM {tables['accounts']}").fetchone()[0]
-        window.write_text(middle)
-    queries = {n: q.format(**tables, start=window.read_text()) for n, q in QUERIES.items()}
 
-    times = {n: [] for n in queries}
-    answers = {}
+def run():
+    states = json.loads(STATES.read_text())
+    states["before_again"] = states["before"]  # the same files twice, to see how much the numbers move by themselves
+    scans = {s: {n: f"iceberg_scan('{t['metadata']}')" for n, t in tables.items()} for s, tables in states.items()}
+    # The window sits in the middle of the data, and every state gets the same one.
+    middle = connect().execute("SELECT (min(cdc_ts) + (max(cdc_ts) - min(cdc_ts)) / 2)::VARCHAR FROM "
+                               + scans["before"]["accounts"]).fetchone()[0]
+    queries = {(s, n): q.format(**scans[s], start=middle) for s in scans for n, q in QUERIES.items()}
+
+    times, answers = {k: [] for k in queries}, {}
     rng = random.Random(1)
     for i in range(WARMUPS + RUNS):
-        for name in rng.sample(list(queries), len(queries)):
+        for state, name in rng.sample(list(queries), len(queries)):
             con = connect()
             started = time.perf_counter()
-            rows = con.execute(queries[name]).fetchall()
+            rows = con.execute(queries[state, name]).fetchall()
             elapsed = (time.perf_counter() - started) * 1000
             con.close()
             if answers.setdefault(name, repr(rows)) != repr(rows):
                 raise SystemExit(f"{name} gave two different answers")
             if i >= WARMUPS:
-                times[name].append(elapsed)
+                times[state, name].append(elapsed)
 
-    everything = [t for ts in times.values() for t in ts]
-    report = {
-        "label": label, "runs_per_query": RUNS, "files": files,
-        "p95_ms": {n: round(percentile(t, 0.95), 2) for n, t in times.items()},
-        "median_ms": {n: round(statistics.median(t), 2) for n, t in times.items()},
-        "p95_ms_all_runs": round(percentile(everything, 0.95), 2),
-        "answers": answers,
-        "times_ms": {n: [round(x, 3) for x in t] for n, t in times.items()},
-    }
-    (RESULTS / f"{label}.json").write_text(json.dumps(report) + "\n")
-    if label != "before":
-        first = json.loads((RESULTS / "before.json").read_text())
-        if first["answers"] != answers:
-            raise SystemExit("the answers changed since the 'before' run")
-    print(json.dumps({k: v for k, v in report.items() if k not in ("times_ms", "answers")}, indent=2))
+    report = {"runs_per_query": RUNS, "window_start": middle, "states": {}}
+    for state in scans:
+        mine = {n: times[state, n] for n in QUERIES}
+        everything = [t for ts in mine.values() for t in ts]
+        report["states"][state] = {
+            "p95_ms_all_runs": round(percentile(everything, 0.95), 2),
+            "median_ms_all_runs": round(statistics.median(everything), 2),
+            "p95_ms": {n: round(percentile(t, 0.95), 2) for n, t in mine.items()},
+            "median_ms": {n: round(statistics.median(t), 2) for n, t in mine.items()}}
+    print("BENCH " + json.dumps(report))
+    report["answers"] = answers
+    report["times_ms"] = {s: {n: [round(x, 3) for x in times[s, n]] for n in QUERIES} for s in scans}
+    (RESULTS / "times.json").write_text(json.dumps(report) + "\n")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    save(sys.argv[2]) if sys.argv[1] == "save" else run()

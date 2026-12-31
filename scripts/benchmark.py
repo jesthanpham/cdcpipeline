@@ -1,4 +1,4 @@
-"""Step 6: let small files pile up, time the queries, compact with Spark, time them again.
+"""Step 6: let small files pile up, merge manifests, then compact with Spark, and time queries on all three.
 
   python3 scripts/benchmark.py --minutes 60
 
@@ -7,9 +7,10 @@ settings in .env (commit every COMMIT_INTERVAL_SECONDS); nothing is changed to m
 """
 import argparse
 import json
+import os
 import time
 
-from pipeline import ROOT, check, compact, compose, reset, start_consumer, table_info, wait_for_log
+from pipeline import ROOT, check, compact, compose, reset, start_consumer, wait_for_log
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument("--minutes", type=float, default=60)
@@ -27,18 +28,21 @@ time.sleep(12)  # let the last batch land
 compose("stop", "consumer")  # nothing else may use the CPU or change the tables while we measure
 
 
-def bench(label):
-    print(compose("run", "--rm", "tools", "python", "benchmark.py", label).stdout, flush=True)
+def tool(*args):
+    out = compose("run", "--rm", "tools", "python", "benchmark.py", *args).stdout
+    print(out, flush=True)
+    return out
 
 
-info = {"before": table_info()}
-bench("before")
-bench("before_again")  # same files, to see how much the numbers move by themselves
+tool("save", "before")
+compose("run", "--rm", "spark", "/jobs/merge_manifests.py")
+tool("save", "manifests_merged")  # same data files, only the lists of files are merged
 report["compaction"] = compact()
-info["after"] = table_info()
-bench("after")
-report["tables"] = {k: {t: {x: y for x, y in d.items() if x not in ("file_paths", "columns")}
-                        for t, d in v.items()} for k, v in info.items()}
+tool("save", "after")
+report["load_average_at_start"] = os.getloadavg()  # so a busy Mac shows up in the results
+bench = next(x for x in tool("run").splitlines() if x.startswith("BENCH "))
+report["benchmark"] = json.loads(bench.removeprefix("BENCH "))["states"]
+report["tables"] = json.loads((ROOT / "results/benchmark/states.json").read_text())
 
 # The newest snapshot is now Spark's and has no position in it. The consumer must still find its place.
 start_consumer("exactly_once")
