@@ -86,3 +86,29 @@ That turns duplicates into lost rows. If it dies in between, the position says "
 ```bash
 python3 scripts/kill_test.py --mode naive --rounds 1 --out results/my_naive.jsonl   # wipes the project's data, about 3 minutes
 ```
+
+## Step 4: exactly-once
+
+**New word: exactly-once.** Every change ends up in the table one time, even if the consumer crashes and has to redo work. It doesn't mean the work is only done once. It means redoing it leaves no trace.
+
+**What it does.** Every Iceberg commit makes a snapshot, and a snapshot can carry small notes called properties. The consumer writes the next Redpanda offset there, in the same commit as the data. On restart it reads the position from the Iceberg table and never asks Redpanda (`position.py`, `consumer.py`).
+
+**Why it works.** A commit is one pointer swap in the catalog. Before the swap, neither the data nor the new position exists. After it, both do. There is no moment in between to die in.
+
+**Result** (`results/kills_exactly_once.jsonl`): 80 kills, 20 at each of four points, with a full Spark check after every one. 0 duplicates, 0 missing.
+
+**Three traps I had to handle**
+
+1. **Compaction hides the position.** Spark's compaction makes a new snapshot with no position in it. If the consumer only looked at the newest snapshot, it would think it had to start over. So it walks back until it finds one.
+2. **PyIceberg retries by itself.** If a commit loses a race, PyIceberg 0.12 quietly tries again on top of the newer table. For a consumer that could append a batch somebody else already wrote. Retries are turned off (`commit.retry.num-retries=0`). On a lost race the consumer looks at the table again and then decides.
+3. **Expiring snapshots can delete the position.** Cleaning up old snapshots is normal upkeep, but if the only ones left are from compaction, the position is gone. The consumer then refuses to start instead of guessing.
+
+**Interview question: Kafka has transactions. Why not use those?**
+Kafka transactions tie together writes to Kafka topics and offsets stored in Kafka. The Iceberg table is outside that, so a Kafka transaction can't cover it. The fix is to keep the position in the same place as the data, so one commit covers both. It is the same idea as storing the offset in the same database transaction as the rows.
+
+**Try it yourself**
+
+```bash
+docker compose run --rm tools python -m pytest -q tests                                  # seconds
+python3 scripts/kill_test.py --mode exactly_once --rounds 1 --out results/my_kills.jsonl  # wipes the project's data, about 3 minutes
+```
