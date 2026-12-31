@@ -40,6 +40,11 @@ def wait_for_log(text, timeout=180):
     raise RuntimeError(f"never saw {text!r} in the consumer log:\n" + consumer_logs()[-3000:])
 
 
+def skipped():
+    """How many changes this consumer left out because the table already had them."""
+    return sum(int(line.split("skipped ")[1].split()[0]) for line in consumer_logs().splitlines() if ": skipped " in line)
+
+
 def reset():
     """Throw away THIS project's data and start empty."""
     compose("down", "-v", "--remove-orphans")
@@ -76,3 +81,8 @@ def table_info():
 def compact():
     r = compose("run", "--rm", "spark", "/jobs/compact.py")
     return json.loads(next(x for x in r.stdout.splitlines() if x.startswith("COMPACT ")).removeprefix("COMPACT "))
+
+
+def maintain():
+    r = compose("run", "--rm", "spark", "/jobs/maintain.py")
+    return json.loads(next(x for x in r.stdout.splitlines() if x.startswith("MAINTAIN ")).removeprefix("MAINTAIN "))

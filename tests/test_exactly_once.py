@@ -2,7 +2,7 @@
 import pyarrow as pa
 import pytest
 from pyiceberg.catalog.sql import SqlCatalog
-from pyiceberg.types import IntegerType, LongType
+from pyiceberg.types import IntegerType, LongType, StringType
 
 import consumer
 import position
@@ -20,8 +20,15 @@ def catalog(tmp_path, monkeypatch):
 
 
 def batch(first, last, kind=LongType(), **extra):
-    columns = {"id": LongType(), "amount": kind} | {k: IntegerType() for k in extra}
-    return [Change({"id": i, "amount": 1, "kafka_offset": i} | extra, columns, 0, i) for i in range(first, last + 1)]
+    columns = {"cdc_lsn": LongType(), "cdc_tx_id": LongType(), "cdc_op": StringType(), "id": LongType(),
+               "amount": kind} | {k: IntegerType() for k in extra}
+    return [Change({"cdc_lsn": 1000 + i, "cdc_tx_id": i, "cdc_op": "insert", "id": i, "amount": 1,
+                    "kafka_offset": i} | extra, columns, 0, i) for i in range(first, last + 1)]
+
+
+def resent(changes, first_offset):
+    """The same changes again, further along in Redpanda. What Debezium does after a crash."""
+    return [Change(c.row | {"kafka_offset": o}, c.columns, 0, o) for o, c in enumerate(changes, first_offset)]
 
 
 def table(catalog):
@@ -92,3 +99,37 @@ def test_after_losing_a_race_to_compaction_the_batch_is_written_once(catalog, mo
     consumer.write_batch(catalog, TOPIC, batch(5, 9))
     assert len(handed_out) == 2
     assert offsets(catalog) == [-1, *range(10)]
+
+
+def test_resent_changes_are_skipped_and_the_position_still_moves(catalog):
+    consumer.write_batch(catalog, TOPIC, batch(0, 4))
+    consumer.write_batch(catalog, TOPIC, resent(batch(0, 4), 5))
+    assert offsets(catalog) == [0, 1, 2, 3, 4]
+    assert position.next_offset(table(catalog), TOPIC, 0) == 10
+
+
+def test_resent_changes_in_the_same_batch_are_skipped(catalog):
+    consumer.write_batch(catalog, TOPIC, batch(0, 2) + resent(batch(0, 2), 3) + batch(6, 7))
+    assert offsets(catalog) == [0, 1, 2, 6, 7]
+
+
+def test_a_late_commit_with_a_lower_lsn_is_kept(catalog):
+    consumer.write_batch(catalog, TOPIC, batch(10, 14))
+    late = batch(15, 15)
+    late[0].row["cdc_lsn"] = 1003  # lower than everything saved, but never seen before
+    consumer.write_batch(catalog, TOPIC, late)
+    assert offsets(catalog) == [10, 11, 12, 13, 14, 15]
+
+
+def test_the_naive_version_does_not_skip(catalog, monkeypatch):
+    monkeypatch.setattr(consumer, "MODE", "naive")
+    consumer.write_batch(catalog, TOPIC, batch(0, 4))
+    consumer.write_batch(catalog, TOPIC, batch(0, 4))
+    assert offsets(catalog) == [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+
+
+def test_manifests_are_merged_while_writing(catalog):
+    for i in range(101):
+        consumer.write_batch(catalog, TOPIC, batch(i, i))
+    assert table(catalog).inspect.data_files().num_rows == 101
+    assert table(catalog).inspect.manifests().num_rows < 10

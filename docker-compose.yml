@@ -71,6 +71,7 @@ services:
     environment:
       CONSUMER_MODE: "${CONSUMER_MODE}"
       COMMIT_INTERVAL_SECONDS: "${COMMIT_INTERVAL_SECONDS}"
+      MERGE_MANIFESTS: "${MERGE_MANIFESTS}"
       KILL_AT: "${KILL_AT}"
       KILL_ON_NTH: "${KILL_ON_NTH}"
     volumes: ["warehouse:/warehouse"]

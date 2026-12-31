@@ -11,7 +11,7 @@ import random
 import time
 from datetime import datetime, timezone
 
-from pipeline import ROOT, check, compose, psql, reset, start_consumer, wait_for_log
+from pipeline import ROOT, check, compose, psql, reset, skipped, start_consumer, wait_for_log
 
 POINTS = ["mid_write", "after_commit", "schema_change", "schema_after_commit"]
 
@@ -34,6 +34,7 @@ def kill_round(mode, point, rng, schema_no):
         statement = change_schema(schema_no)
     line = wait_for_log("KILL POINT")
     container = compose("ps", "-aq", "consumer").stdout.strip()
+    skipped_before = skipped()
     compose("kill", "-s", "SIGKILL", "consumer")
     code = compose("ps", "-a", "--format", "{{.ExitCode}}", "consumer").stdout.strip()
     if code != "137":
@@ -43,7 +44,7 @@ def kill_round(mode, point, rng, schema_no):
     start_consumer(mode)
     resumed = wait_for_log("consumer starting at")
     return {"point": point, "nth": nth, "alter": statement, "stopped_at": line, "exit_code": 137,
-            "seconds_down": down, "resumed": resumed, "report": check()}
+            "seconds_down": down, "resumed": resumed, "report": check(), "skipped": skipped_before + skipped()}
 
 
 def main():
@@ -82,6 +83,11 @@ def main():
               f"match {r['report']['match']}", flush=True)
         if args.mode == "exactly_once" and not r["report"]["match"]:
             print("STOPPING: the exactly-once consumer did not match.\n" + json.dumps(r, indent=2))
+            raise SystemExit(1)
+        # Only a Debezium crash should make the consumer skip anything. If it skips after its own
+        # crash, the saved position is wrong and the skip rule is hiding it.
+        if args.mode == "exactly_once" and r["skipped"]:
+            print(f"STOPPING: the consumer re-read {r['skipped']} changes, so its saved position was wrong.")
             raise SystemExit(1)
     print(f"\n{'kill point':22}{'kills':>6}{'duplicates':>12}{'missing':>9}")
     for point, (kills, dup, miss) in summary.items():

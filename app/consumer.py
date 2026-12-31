@@ -5,7 +5,8 @@ One changelog table per source table, one row per change. Two modes:
 naive          write the batch to Iceberg, then tell Redpanda how far we got.
                Dying between those two steps writes the batch again on restart.
 exactly_once   save the position inside the Iceberg commit, and on restart read
-               it back from the Iceberg table. Redpanda is never asked.
+               it back from the Iceberg table. Redpanda is never asked. Also leaves out
+               changes that are already in the table, for when Debezium resends some.
 """
 import os
 import signal
@@ -14,6 +15,7 @@ from collections import defaultdict
 
 from confluent_kafka import Consumer, KafkaError, KafkaException, TopicPartition
 from pyiceberg.exceptions import CommitFailedException, NoSuchTableError
+from pyiceberg.expressions import GreaterThanOrEqual
 
 import kill_points
 import position
@@ -25,6 +27,7 @@ MODE = os.environ.get("CONSUMER_MODE", "exactly_once")
 COMMIT_INTERVAL = float(os.environ.get("COMMIT_INTERVAL_SECONDS", "5"))
 MAX_BATCH = 20_000  # only matters when catching up; keeps memory bounded
 MAX_ATTEMPTS = 5
+IDENTITY = ("cdc_lsn", "cdc_tx_id", "cdc_op", "id")  # names one change in the WAL
 
 running = True
 
@@ -34,9 +37,33 @@ def stop(*_):
     running = False
 
 
+def without_repeats(table, batch: list[Change]) -> list[Change]:
+    """Leave out changes the table already has. If Debezium crashes, it can send some again.
+
+    It has to be this exact change. "Any LSN below the highest one saved" would lose rows:
+    transactions arrive in commit order, so one that started early and committed late
+    brings lower LSNs than changes we already have.
+    """
+    seen = set()
+    if table.current_snapshot() is not None:
+        lowest = min(c.row["cdc_lsn"] for c in batch)
+        saved = table.scan(GreaterThanOrEqual("cdc_lsn", lowest), selected_fields=IDENTITY).to_arrow()
+        seen = set(zip(*(saved[k].to_pylist() for k in IDENTITY)))
+    new = []
+    for change in batch:
+        identity = tuple(change.row[k] for k in IDENTITY)
+        if identity not in seen:
+            seen.add(identity)
+            new.append(change)
+    return new
+
+
 def append(table, topic: str, batch: list[Change]) -> None:
     """One Iceberg commit holding the schema change (if any), the data and the position."""
     name = TOPICS[topic]
+    rows = without_repeats(table, batch) if MODE == "exactly_once" else batch
+    if len(rows) < len(batch):
+        print(f"{name}: skipped {len(batch) - len(rows)} changes that are already saved", flush=True)
     changed = schema_changes(table_columns(table.schema()), batch)
     saved = position.properties(topic, 0, batch[-1].offset + 1) if MODE == "exactly_once" else {}
     with table.transaction() as tx:
@@ -48,7 +75,7 @@ def append(table, topic: str, batch: list[Change]) -> None:
                         update.update_column(column, column_type)
                     else:
                         update.add_column(column, column_type)
-        tx.append(to_arrow(tx.table_metadata.schema(), batch), snapshot_properties=saved)
+        tx.append(to_arrow(tx.table_metadata.schema(), rows), snapshot_properties=saved)
         if changed:
             print(f"{name}: schema change {({c: str(t) for c, t in changed.items()})}", flush=True)
             kill_points.reached("schema_change", name)
@@ -68,6 +95,9 @@ def load_or_create(catalog, topic: str, batch: list[Change]):
             # By default PyIceberg quietly retries a commit that lost a race. For us that could
             # append a batch someone else already wrote. Fail instead, look again, then decide.
             "commit.retry.num-retries": "0",
+            # A manifest lists data files, and every query reads all of them first. PyIceberg adds one
+            # per commit and never merges them unless told to. Spark and Flink merge them by default.
+            "commit.manifest-merge.enabled": os.environ.get("MERGE_MANIFESTS", "true"),
         })
 
 
