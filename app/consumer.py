@@ -90,6 +90,17 @@ def write_batch(catalog, topic: str, batch: list[Change]) -> None:
             time.sleep(attempt)
 
 
+def wait_for_topics(kafka) -> None:
+    """Debezium creates a topic at the first change to its table, so on a new stack we may be early."""
+    while running:
+        topics = kafka.list_topics(timeout=30).topics
+        missing = [t for t in TOPICS if t not in topics or topics[t].error]
+        if not missing:
+            return
+        print("waiting for topics", missing, flush=True)
+        time.sleep(1)
+
+
 def starting_offsets(catalog, kafka) -> dict[str, int]:
     if MODE == "naive":
         committed = kafka.committed([TopicPartition(t, 0) for t in TOPICS], timeout=30)
@@ -122,6 +133,7 @@ def main():
         "auto.offset.reset": "error",
         "queued.max.messages.kbytes": 32768,
     })
+    wait_for_topics(kafka)
     starts = starting_offsets(catalog, kafka)
     kafka.assign([TopicPartition(t, 0, o) for t, o in starts.items()])
     print(f"{MODE} consumer starting at", starts, flush=True)
