@@ -46,19 +46,24 @@ def reset():
     compose("up", "-d", "--scale", "consumer=0")
 
 
+def reconcile():
+    """Run the Spark reconcile job on whatever is there."""
+    r = compose("run", "--rm", "spark", "/jobs/reconcile.py", check=False)
+    lines = [x for x in r.stdout.splitlines() if x.startswith("RECONCILE ")]
+    if not lines:
+        raise RuntimeError("the reconcile job crashed:\n" + r.stdout[-3000:] + r.stderr[-5000:])
+    report = json.loads(lines[-1].removeprefix("RECONCILE "))
+    if report["match"] != (r.returncode == 0):
+        raise RuntimeError("the reconcile report and its exit code disagree")
+    return report
+
+
 def check():
     """Pause the load, let the pipeline catch up, run the Spark reconcile job, start the load again."""
     compose("stop", "load")
     try:
         compose("run", "--rm", "tools", "python", "drain.py")
-        r = compose("run", "--rm", "spark", "/jobs/reconcile.py", check=False)
-        lines = [x for x in r.stdout.splitlines() if x.startswith("RECONCILE ")]
-        if not lines:
-            raise RuntimeError("the reconcile job crashed:\n" + r.stdout[-3000:] + r.stderr[-5000:])
-        report = json.loads(lines[-1].removeprefix("RECONCILE "))
-        if report["match"] != (r.returncode == 0):
-            raise RuntimeError("the reconcile report and its exit code disagree")
-        return report
+        return reconcile()
     finally:
         compose("start", "load")
 
