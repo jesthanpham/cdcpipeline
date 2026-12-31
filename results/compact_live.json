@@ -1,0 +1,232 @@
+[
+  {
+    "compaction": {
+      "accounts": {
+        "rewritten_data_files_count": 207,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 3819499
+      },
+      "transfers": {
+        "rewritten_data_files_count": 203,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 6279684
+      }
+    },
+    "commit_races_lost": 0,
+    "newest_snapshot_at_kill": {
+      "accounts": "replace",
+      "transfers": "replace"
+    },
+    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 124533, 'cdc.public.transfers': 62114}",
+    "report": {
+      "transfers": {
+        "postgres_rows": 62464,
+        "iceberg_rows": 62464,
+        "missing": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "unexpected_operations": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "accounts": {
+        "postgres_rows": 262,
+        "iceberg_rows": 125232,
+        "rebuilt_rows": 262,
+        "missing": 0,
+        "missing_changes": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "match": true
+    }
+  },
+  {
+    "compaction": {
+      "accounts": {
+        "rewritten_data_files_count": 11,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 2475239
+      },
+      "transfers": {
+        "rewritten_data_files_count": 10,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 3907986
+      }
+    },
+    "commit_races_lost": 0,
+    "newest_snapshot_at_kill": {
+      "accounts": "replace",
+      "transfers": "replace"
+    },
+    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 129623, 'cdc.public.transfers': 64656}",
+    "report": {
+      "transfers": {
+        "postgres_rows": 65047,
+        "iceberg_rows": 65047,
+        "missing": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "unexpected_operations": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "accounts": {
+        "postgres_rows": 265,
+        "iceberg_rows": 130406,
+        "rebuilt_rows": 265,
+        "missing": 0,
+        "missing_changes": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "match": true
+    }
+  },
+  {
+    "compaction": {
+      "accounts": {
+        "rewritten_data_files_count": 10,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 2563227
+      },
+      "transfers": {
+        "rewritten_data_files_count": 10,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 4138486
+      }
+    },
+    "commit_races_lost": 0,
+    "newest_snapshot_at_kill": {
+      "accounts": "replace",
+      "transfers": "replace"
+    },
+    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 134822, 'cdc.public.transfers': 67252}",
+    "report": {
+      "transfers": {
+        "postgres_rows": 67592,
+        "iceberg_rows": 67592,
+        "missing": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "unexpected_operations": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "accounts": {
+        "postgres_rows": 268,
+        "iceberg_rows": 135502,
+        "rebuilt_rows": 268,
+        "missing": 0,
+        "missing_changes": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "match": true
+    }
+  },
+  {
+    "compaction": {
+      "accounts": {
+        "rewritten_data_files_count": 10,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 2694780
+      },
+      "transfers": {
+        "rewritten_data_files_count": 10,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 4362533
+      }
+    },
+    "commit_races_lost": 0,
+    "newest_snapshot_at_kill": {
+      "accounts": "replace",
+      "transfers": "replace"
+    },
+    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 139904, 'cdc.public.transfers': 69790}",
+    "report": {
+      "transfers": {
+        "postgres_rows": 70112,
+        "iceberg_rows": 70112,
+        "missing": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "unexpected_operations": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "accounts": {
+        "postgres_rows": 270,
+        "iceberg_rows": 140549,
+        "rebuilt_rows": 270,
+        "missing": 0,
+        "missing_changes": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "match": true
+    }
+  },
+  {
+    "compaction": {
+      "accounts": {
+        "rewritten_data_files_count": 10,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 2795855
+      },
+      "transfers": {
+        "rewritten_data_files_count": 10,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 4577940
+      }
+    },
+    "commit_races_lost": 0,
+    "newest_snapshot_at_kill": {
+      "accounts": "replace",
+      "transfers": "replace"
+    },
+    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 144899, 'cdc.public.transfers': 72284}",
+    "report": {
+      "transfers": {
+        "postgres_rows": 72644,
+        "iceberg_rows": 72644,
+        "missing": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "unexpected_operations": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "accounts": {
+        "postgres_rows": 273,
+        "iceberg_rows": 145619,
+        "rebuilt_rows": 273,
+        "missing": 0,
+        "missing_changes": 0,
+        "never_in_postgres": 0,
+        "wrong_values": 0,
+        "column_problems": [],
+        "changes_seen_twice": 0,
+        "duplicate_rows": 0
+      },
+      "match": true
+    }
+  }
+]

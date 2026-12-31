@@ -75,3 +75,20 @@ def test_same_schema_change_twice_changes_the_schema_once(catalog):
     consumer.write_batch(catalog, TOPIC, batch(6, 7, IntegerType()))  # an old, narrower message
     assert table(catalog).metadata.schemas == after_first and len(after_first) == 2
     assert table(catalog).schema().find_type("amount") == LongType()
+
+
+def test_after_losing_a_race_to_compaction_the_batch_is_written_once(catalog, monkeypatch):
+    consumer.write_batch(catalog, TOPIC, batch(0, 4))
+    stale = table(catalog)
+    table(catalog).append(pa.table({"kafka_offset": pa.array([-1], pa.int64())}))  # the "compaction" gets in first
+    real, handed_out = consumer.load_or_create, []
+
+    def stale_once(*args):
+        handed_out.append(1)
+        return stale if len(handed_out) == 1 else real(*args)
+
+    monkeypatch.setattr(consumer, "load_or_create", stale_once)
+    monkeypatch.setattr(consumer.time, "sleep", lambda _: None)
+    consumer.write_batch(catalog, TOPIC, batch(5, 9))
+    assert len(handed_out) == 2
+    assert offsets(catalog) == [-1, *range(10)]
