@@ -28,15 +28,17 @@ def reached(point: str, detail: str = "") -> None:
 
 
 class _HalfWritten:
-    """A data file being written. Freezes once its first bytes are on disk."""
+    """A data file being written. Freezes after a few columns are on disk, with the rest missing."""
+
+    FREEZE_AT_WRITE = 10
 
     def __init__(self, stream, path):
-        self._stream, self._path, self._armed = stream, path, True
+        self._stream, self._path, self._writes = stream, path, 0
 
     def write(self, data):
         n = self._stream.write(data)
-        if self._armed:
-            self._armed = False
+        self._writes += 1
+        if self._writes == self.FREEZE_AT_WRITE:
             self._stream.flush()
             reached("mid_write", self._path)
         return n

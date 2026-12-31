@@ -1,8 +1,11 @@
 """Reads changes from Redpanda and appends them to Iceberg changelog tables.
 
-One changelog table per source table, one row per change. This is the NAIVE
-version: write the batch to Iceberg, then tell Redpanda how far we got. Dying
-between those two steps means the batch is written again on restart.
+One changelog table per source table, one row per change. Two modes:
+
+naive          write the batch to Iceberg, then tell Redpanda how far we got.
+               Dying between those two steps writes the batch again on restart.
+exactly_once   save the position inside the Iceberg commit, and on restart read
+               it back from the Iceberg table. Redpanda is never asked.
 """
 import os
 import signal
@@ -10,15 +13,18 @@ import time
 from collections import defaultdict
 
 from confluent_kafka import Consumer, KafkaException, TopicPartition
-from pyiceberg.exceptions import NoSuchTableError
+from pyiceberg.exceptions import CommitFailedException, NoSuchTableError
 
 import kill_points
+import position
 from changes import Change, new_table_schema, parse, schema_changes, table_columns, to_arrow
 from lake import NAMESPACE, open_catalog
 
 TOPICS = {"cdc.public.accounts": "accounts", "cdc.public.transfers": "transfers"}
+MODE = os.environ.get("CONSUMER_MODE", "exactly_once")
 COMMIT_INTERVAL = float(os.environ.get("COMMIT_INTERVAL_SECONDS", "5"))
 MAX_BATCH = 20_000  # only matters when catching up; keeps memory bounded
+MAX_ATTEMPTS = 5
 
 running = True
 
@@ -28,15 +34,11 @@ def stop(*_):
     running = False
 
 
-def write_batch(catalog, name: str, batch: list[Change]) -> None:
-    identifier = f"{NAMESPACE}.{name}"
-    try:
-        table = catalog.load_table(identifier)
-    except NoSuchTableError:
-        table = catalog.create_table(identifier, new_table_schema(batch), properties={"format-version": "2"})
-
+def append(table, topic: str, batch: list[Change]) -> None:
+    """One Iceberg commit holding the schema change (if any), the data and the position."""
+    name = TOPICS[topic]
     changed = schema_changes(table_columns(table.schema()), batch)
-    # Schema change and data go in as one commit.
+    saved = position.properties(topic, 0, batch[-1].offset + 1) if MODE == "exactly_once" else {}
     with table.transaction() as tx:
         if changed:
             existing = set(table.schema().column_names)
@@ -46,35 +48,83 @@ def write_batch(catalog, name: str, batch: list[Change]) -> None:
                         update.update_column(column, column_type)
                     else:
                         update.add_column(column, column_type)
-        tx.append(to_arrow(tx.table_metadata.schema(), batch))
+        tx.append(to_arrow(tx.table_metadata.schema(), batch), snapshot_properties=saved)
         if changed:
             print(f"{name}: schema change {({c: str(t) for c, t in changed.items()})}", flush=True)
             kill_points.reached("schema_change", name)
-    # ---- the Iceberg commit has happened; Redpanda does not know yet ----
+    # ---- the commit has happened, and nothing else has ----
     if changed:
         kill_points.reached("schema_after_commit", name)
     kill_points.reached("after_commit", name)
 
 
+def load_or_create(catalog, topic: str, batch: list[Change]):
+    identifier = f"{NAMESPACE}.{TOPICS[topic]}"
+    try:
+        return catalog.load_table(identifier)
+    except NoSuchTableError:
+        return catalog.create_table(identifier, new_table_schema(batch), properties={
+            "format-version": "2",
+            # By default PyIceberg quietly retries a commit that lost a race. For us that could
+            # append a batch someone else already wrote. Fail instead, look again, then decide.
+            "commit.retry.num-retries": "0",
+        })
+
+
+def write_batch(catalog, topic: str, batch: list[Change]) -> None:
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        table = load_or_create(catalog, topic, batch)
+        if MODE == "exactly_once":
+            saved = position.next_offset(table, topic, 0)
+            if saved > batch[0].offset:
+                raise position.PositionError(
+                    f"{topic}: the table is already at offset {saved}, but this batch starts at "
+                    f"{batch[0].offset}. Is a second consumer running?")
+        try:
+            return append(table, topic, batch)
+        except CommitFailedException:
+            # Someone else (such as compaction) changed the table first. Nothing of ours was saved.
+            if attempt == MAX_ATTEMPTS:
+                raise
+            print(f"{TOPICS[topic]}: lost a commit race, checking the table and trying again", flush=True)
+            time.sleep(attempt)
+
+
+def starting_offsets(catalog, kafka) -> dict[str, int]:
+    if MODE == "naive":
+        committed = kafka.committed([TopicPartition(t, 0) for t in TOPICS], timeout=30)
+        return {tp.topic: max(tp.offset, 0) for tp in committed}
+    starts = {}
+    for topic, name in TOPICS.items():
+        try:
+            starts[topic] = position.next_offset(catalog.load_table(f"{NAMESPACE}.{name}"), topic, 0)
+        except NoSuchTableError:
+            starts[topic] = 0
+        low, high = kafka.get_watermark_offsets(TopicPartition(topic, 0), timeout=30)
+        if not low <= starts[topic] <= high:
+            raise position.PositionError(
+                f"{topic}: the table says continue at {starts[topic]}, but Redpanda only has {low} to {high}")
+    return starts
+
+
 def main():
+    if MODE not in ("naive", "exactly_once"):
+        raise SystemExit(f"unknown CONSUMER_MODE {MODE!r}")
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     catalog = open_catalog(**kill_points.catalog_options())
     catalog.create_namespace_if_not_exists(NAMESPACE)
-
     kafka = Consumer({
         "bootstrap.servers": os.environ.get("KAFKA", "redpanda:9092"),
         "group.id": "iceberg-writer",
         "enable.auto.commit": False,
-        "auto.offset.reset": "earliest",
+        # If an offset is gone, stop. Jumping to another offset would lose or repeat rows.
+        "auto.offset.reset": "error",
         "queued.max.messages.kbytes": 32768,
     })
-    starts = [
-        TopicPartition(tp.topic, tp.partition, tp.offset if tp.offset >= 0 else 0)
-        for tp in kafka.committed([TopicPartition(t, 0) for t in TOPICS], timeout=30)
-    ]
-    kafka.assign(starts)
-    print("naive consumer starting at", {tp.topic: tp.offset for tp in starts}, flush=True)
+    starts = starting_offsets(catalog, kafka)
+    kafka.assign([TopicPartition(t, 0, o) for t, o in starts.items()])
+    print(f"{MODE} consumer starting at", starts, flush=True)
 
     while running:
         batches: dict[str, list[Change]] = defaultdict(list)
@@ -85,8 +135,9 @@ def main():
                     raise KafkaException(message.error())
                 batches[message.topic()].append(parse(message.value(), message.partition(), message.offset()))
         for topic, batch in batches.items():
-            write_batch(catalog, TOPICS[topic], batch)
-            kafka.commit(offsets=[TopicPartition(topic, 0, batch[-1].offset + 1)], asynchronous=False)
+            write_batch(catalog, topic, batch)
+            if MODE == "naive":
+                kafka.commit(offsets=[TopicPartition(topic, 0, batch[-1].offset + 1)], asynchronous=False)
             print(f"{TOPICS[topic]}: wrote {len(batch)} changes, offsets {batch[0].offset}-{batch[-1].offset}", flush=True)
     kafka.close()
     print("consumer stopped cleanly", flush=True)
