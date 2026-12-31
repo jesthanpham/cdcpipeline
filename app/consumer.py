@@ -12,7 +12,7 @@ import signal
 import time
 from collections import defaultdict
 
-from confluent_kafka import Consumer, KafkaException, TopicPartition
+from confluent_kafka import Consumer, KafkaError, KafkaException, TopicPartition
 from pyiceberg.exceptions import CommitFailedException, NoSuchTableError
 
 import kill_points
@@ -101,6 +101,17 @@ def wait_for_topics(kafka) -> None:
         time.sleep(1)
 
 
+def watermarks(kafka, topic: str) -> tuple[int, int]:
+    """The first and next offset Redpanda has. A topic made a moment ago may not have a leader yet."""
+    for attempt in range(30):
+        try:
+            return kafka.get_watermark_offsets(TopicPartition(topic, 0), timeout=30)
+        except KafkaException as e:
+            if attempt == 29 or e.args[0].code() not in (KafkaError.NOT_LEADER_FOR_PARTITION, KafkaError.LEADER_NOT_AVAILABLE):
+                raise
+            time.sleep(1)
+
+
 def starting_offsets(catalog, kafka) -> dict[str, int]:
     if MODE == "naive":
         committed = kafka.committed([TopicPartition(t, 0) for t in TOPICS], timeout=30)
@@ -111,7 +122,7 @@ def starting_offsets(catalog, kafka) -> dict[str, int]:
             starts[topic] = position.next_offset(catalog.load_table(f"{NAMESPACE}.{name}"), topic, 0)
         except NoSuchTableError:
             starts[topic] = 0
-        low, high = kafka.get_watermark_offsets(TopicPartition(topic, 0), timeout=30)
+        low, high = watermarks(kafka, topic)
         if not low <= starts[topic] <= high:
             raise position.PositionError(
                 f"{topic}: the table says continue at {starts[topic]}, but Redpanda only has {low} to {high}")
