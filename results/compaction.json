@@ -1,0 +1,110 @@
+{
+  "minutes": 60.0,
+  "check_before": {
+    "transfers": {
+      "postgres_rows": 180302,
+      "iceberg_rows": 180302,
+      "missing": 0,
+      "never_in_postgres": 0,
+      "wrong_values": 0,
+      "unexpected_operations": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "accounts": {
+      "postgres_rows": 380,
+      "iceberg_rows": 361343,
+      "rebuilt_rows": 380,
+      "missing": 0,
+      "missing_changes": 0,
+      "never_in_postgres": 0,
+      "wrong_values": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "match": true
+  },
+  "compaction": {
+    "accounts": {
+      "rewritten_data_files_count": 672,
+      "added_data_files_count": 1,
+      "rewritten_bytes_count": 11871408
+    },
+    "transfers": {
+      "rewritten_data_files_count": 672,
+      "added_data_files_count": 1,
+      "rewritten_bytes_count": 7590608
+    }
+  },
+  "tables": {
+    "before": {
+      "accounts": {
+        "metadata": "file:///warehouse/changelog/accounts/metadata/00672-d2f1eb24-6961-4cbc-891a-c6194ac19616.metadata.json",
+        "data_files": 672,
+        "bytes": 11871408,
+        "rows": 361343,
+        "snapshots": 672,
+        "newest_snapshot": "append",
+        "newest_snapshot_has_position": true
+      },
+      "transfers": {
+        "metadata": "file:///warehouse/changelog/transfers/metadata/00672-4e76c652-b7f4-45f5-a29c-2a3ee0dcce6a.metadata.json",
+        "data_files": 672,
+        "bytes": 7590608,
+        "rows": 180302,
+        "snapshots": 672,
+        "newest_snapshot": "append",
+        "newest_snapshot_has_position": true
+      }
+    },
+    "after": {
+      "accounts": {
+        "metadata": "file:/warehouse/changelog/accounts/metadata/00673-8205d7ab-ffb4-4766-9fe9-d9f69e41f194.metadata.json",
+        "data_files": 1,
+        "bytes": 7209788,
+        "rows": 361343,
+        "snapshots": 673,
+        "newest_snapshot": "replace",
+        "newest_snapshot_has_position": false
+      },
+      "transfers": {
+        "metadata": "file:/warehouse/changelog/transfers/metadata/00673-03390ea8-f2c3-4066-9cc7-4d7e2c902171.metadata.json",
+        "data_files": 1,
+        "bytes": 3290997,
+        "rows": 180302,
+        "snapshots": 673,
+        "newest_snapshot": "replace",
+        "newest_snapshot_has_position": false
+      }
+    }
+  },
+  "resumed_after_compaction": "exactly_once consumer starting at {'cdc.public.accounts': 361343, 'cdc.public.transfers': 180302}",
+  "check_after": {
+    "transfers": {
+      "postgres_rows": 180530,
+      "iceberg_rows": 180530,
+      "missing": 0,
+      "never_in_postgres": 0,
+      "wrong_values": 0,
+      "unexpected_operations": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "accounts": {
+      "postgres_rows": 381,
+      "iceberg_rows": 361799,
+      "rebuilt_rows": 381,
+      "missing": 0,
+      "missing_changes": 0,
+      "never_in_postgres": 0,
+      "wrong_values": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "match": true
+  }
+}

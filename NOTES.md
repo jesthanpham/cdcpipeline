@@ -135,3 +135,39 @@ The new column, the rows and the position are one commit. If it dies before the 
 ```bash
 python3 scripts/schema_test.py
 ```
+
+## Step 6: compaction and the benchmark
+
+**New words**
+
+- **Compaction:** merging many small files into a few big ones. The rows stay the same.
+- **p95:** the time that 95 out of 100 runs were at or under. It shows the slow runs, which an average hides.
+
+**What it does.** The consumer commits every 5 seconds, so small files pile up. `spark/compact.py` merges them with Iceberg's `rewrite_data_files`. `app/benchmark.py` times five DuckDB queries, 100 runs each, before and after.
+
+**Result** (`results/compaction.json`, `results/benchmark/`), after 60 minutes at normal settings: 1,344 files became 2. Overall p95 went from 163.7 ms to 28.3 ms. The check matched before and after.
+
+**Why it's built this way**
+
+- Small files are slow because each one has to be found, opened and have its footer read before any rows come out. With 672 files of a few hundred rows, that work costs more than the reading.
+- The "before" benchmark runs twice. The two runs were 163.7 and 160.9 ms, so the numbers move by about 2% on their own. The 82% drop is far bigger than that.
+- The consumer and load are stopped while timing, so nothing else changes the tables or uses the CPU.
+- The benchmark also compares answers. A faster query with a different answer would be a bug.
+- PyIceberg 0.12.0 has no compaction that I could find in its docs or source, only snapshot expiry. So Spark isn't just there for show.
+
+**Interview question: why not avoid small files by committing less often?**
+You can, and it's a trade. A commit every 5 minutes makes far fewer files, but the copy is up to 5 minutes behind and a crash means redoing more. Committing often and compacting on a schedule keeps the copy fresh and the queries fast. The cost is that data gets written twice, and compaction has to run safely next to the consumer.
+
+**Try it yourself**
+
+```bash
+python3 scripts/benchmark.py --minutes 5   # wipes the project's data and overwrites results/compaction.json and results/benchmark
+git checkout results                       # puts the 60-minute results back
+```
+
+## Step 7: README
+
+**What it does.** Puts the numbers in one place, with the command behind each one and a list of what they don't prove.
+
+**Interview question: what's the weakest part of this project?**
+Exactly-once only covers the step from Redpanda to Iceberg. If Debezium crashes at the wrong moment, it can send the same change twice, and the consumer would treat the second as new. Every row already carries its LSN, transaction id, operation and row id, so the next step would be to skip changes already seen. I didn't build or test that, so I don't claim it.
