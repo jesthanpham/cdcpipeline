@@ -32,3 +32,33 @@ docker compose up -d
 docker compose exec redpanda rpk topic consume cdc.public.transfers -n 1 -f '%v\n'
 docker compose exec postgres psql -U app -d payments -c 'select count(*) from transfers'
 ```
+
+## Step 2: naive consumer and the check
+
+**New words**
+
+- **Iceberg:** a table format. The data sits in plain Parquet files, plus a list of which files make up the table.
+- **Snapshot:** one version of that list. Every commit makes a new one.
+- **Catalog:** the small record of which metadata file is current for each table. Here it is a separate database in the same Postgres server. A commit swaps that one pointer, so readers see all of a commit or none of it.
+- **Changelog table:** one row per change, not one row per account. You can rebuild the current state from it.
+- **Reconcile:** compare the copy with the original, row by row.
+
+**What it does.** `consumer.py` collects changes for 5 seconds, then appends them to Iceberg. There is one changelog table per source table (`changelog.accounts`, `changelog.transfers`), because the two have different columns. `spark/reconcile.py` then reads Postgres and Iceberg itself and compares them.
+
+**Why it's built this way**
+
+- A change is identified by its LSN, transaction id, operation and row id. If that combination appears twice, the change was written twice.
+- Current `accounts` is rebuilt by taking the newest change per id and dropping ids whose newest change is a delete.
+- The end state alone can't show a lost update in the middle, so the job also checks that every `version` from 1 up is there.
+- The check pauses the load first. Comparing two moving targets would report differences that aren't real.
+- The checker is tested too. `scripts/test_judge.py` damages Iceberg in four known ways and the job finds exactly those four.
+
+**Interview question: how do you know your check would catch a problem?**
+I broke the copy on purpose. I removed a transfer, removed one update from the middle of an account's history, copied a row, and added a transfer that never existed. The job reported exactly one of each. A check that has only ever passed proves nothing.
+
+**Try it yourself**
+
+```bash
+python3 scripts/check.py        # pauses the load, compares, starts the load again
+python3 scripts/test_judge.py   # wipes the project's data, takes about 2 minutes
+```
