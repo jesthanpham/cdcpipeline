@@ -62,3 +62,27 @@ I broke the copy on purpose. I removed a transfer, removed one update from the m
 python3 scripts/check.py        # pauses the load, compares, starts the load again
 python3 scripts/test_judge.py   # wipes the project's data, takes about 2 minutes
 ```
+
+## Step 3: breaking the naive version
+
+**What it does.** `scripts/kill_test.py` kills the consumer with a real `kill -9` at an exact point, restarts it, and has the Spark job judge. The consumer prints a line and freezes when it reaches the point (`kill_points.py`, off by default), so the kill always lands in the right place. The load keeps writing the whole time.
+
+**What happened** (`results/kills_naive.jsonl`, 20 kills):
+
+| Killed | Kills | Duplicate rows | Missing |
+|---|---|---|---|
+| in the middle of writing a data file | 5 | 0 | 0 |
+| right after the Iceberg commit | 5 | 1,656 | 0 |
+| schema change in progress, before the commit | 5 | 0 | 0 |
+| right after a commit that carried a schema change | 5 | 1,305 | 0 |
+
+**Why only two of the four make duplicates.** Before the commit, nothing has been saved in either place, so redoing the batch is correct. The half-written file stays on disk, but no snapshot lists it, so no reader sees it. After the commit, Iceberg has the batch but Redpanda still has the old position. On restart the consumer reads the same batch and writes it again.
+
+**Interview question: why not save the position first, then write?**
+That turns duplicates into lost rows. If it dies in between, the position says "done" for a batch that was never written, and nobody goes back for it. Duplicates can at least be found and removed. With two separate saves you only get to choose which way it fails.
+
+**Try it yourself**
+
+```bash
+python3 scripts/kill_test.py --mode naive --rounds 1 --out results/my_naive.jsonl   # wipes the project's data, about 3 minutes
+```
