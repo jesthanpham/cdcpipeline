@@ -61,3 +61,13 @@ def check():
         return report
     finally:
         compose("start", "load")
+
+
+def table_info():
+    out = compose("run", "--rm", "tools", "python", "table_info.py").stdout
+    return json.loads(next(x for x in out.splitlines() if x.startswith("INFO ")).removeprefix("INFO "))
+
+
+def compact():
+    r = compose("run", "--rm", "spark", "/jobs/compact.py")
+    return json.loads(next(x for x in r.stdout.splitlines() if x.startswith("COMPACT ")).removeprefix("COMPACT "))

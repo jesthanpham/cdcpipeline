@@ -1,0 +1,12 @@
+"""Merges the small files in both changelog tables with Iceberg's rewrite_data_files."""
+import json
+
+from pyspark.sql import SparkSession
+
+spark = SparkSession.builder.appName("compact").getOrCreate()
+report = {}
+for table in ("accounts", "transfers"):
+    # Defaults on purpose: binpack, 512 MB target, any group of 5 or more files gets merged.
+    r = spark.sql(f"CALL lake.system.rewrite_data_files(table => 'changelog.{table}')").first().asDict()
+    report[table] = {k: r[k] for k in ("rewritten_data_files_count", "added_data_files_count", "rewritten_bytes_count")}
+print("COMPACT " + json.dumps(report))

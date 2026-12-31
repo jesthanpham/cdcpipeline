@@ -112,3 +112,26 @@ Kafka transactions tie together writes to Kafka topics and offsets stored in Kaf
 docker compose run --rm tools python -m pytest -q tests                                  # seconds
 python3 scripts/kill_test.py --mode exactly_once --rounds 1 --out results/my_kills.jsonl  # wipes the project's data, about 3 minutes
 ```
+
+## Step 5: schema changes
+
+**What it does.** Each Debezium message lists its columns and types. The consumer compares them with the Iceberg table and works out what is missing. Then it adds or widens columns in the same commit as the first rows that need it (`schema_changes` in `changes.py`).
+
+**Result** (`results/schema_change.json`): added `memo` and widened `amount_cents` from int to bigint while everything ran. Same consumer process the whole time, every old data file untouched, and values too big for an int arrived correctly. In step 4, 40 of the 80 kills landed on schema changes.
+
+**Why it's built this way**
+
+- Iceberg tracks columns by a number, not by name or position. Old files simply lack the new column's number, so it reads as null. Old int values are read as bigint. That's why nothing gets rewritten.
+- **Seeing the same schema change twice is harmless.** The consumer doesn't replay "add this column" as a command. It compares the table with the message, and the second time there is nothing left to do. The naive run shows it for real: 5 kills came right after a schema change was saved, so the same change was read again each time.
+- Only safe widenings are accepted (int to bigint, float to double). Anything else stops the consumer with an error.
+
+**What it won't catch:** `ADD COLUMN ... DEFAULT 'x'`. Postgres fills in old rows without logging a change for each one, so CDC never sees those values. The reconcile job would report the difference. The fix is to re-copy the table (a new snapshot).
+
+**Interview question: what if the consumer dies during a schema change?**
+The new column, the rows and the position are one commit. If it dies before the commit, the table still has the old schema and the old position, so it redoes everything. If it dies after, everything is saved and it moves on.
+
+**Try it yourself** (once per fresh database)
+
+```bash
+python3 scripts/schema_test.py
+```
