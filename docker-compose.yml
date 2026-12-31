@@ -65,6 +65,38 @@ services:
     depends_on:
       connect-init: {condition: service_completed_successfully}
 
+  consumer:
+    image: cdcpipeline-app
+    command: ["python", "consumer.py"]
+    environment:
+      CONSUMER_MODE: "${CONSUMER_MODE}"
+      COMMIT_INTERVAL_SECONDS: "${COMMIT_INTERVAL_SECONDS}"
+      KILL_AT: "${KILL_AT}"
+      KILL_ON_NTH: "${KILL_ON_NTH}"
+    volumes: ["warehouse:/warehouse"]
+    mem_limit: 768m
+    init: true
+    depends_on:
+      connect-init: {condition: service_completed_successfully}
+
+  # Run on demand: docker compose run --rm tools python drain.py
+  tools:
+    image: cdcpipeline-app
+    profiles: [tools]
+    volumes: ["warehouse:/warehouse", "./tests:/app/tests:ro", "./results:/results"]
+    mem_limit: 2g
+
+  # Run on demand: docker compose run --rm spark /jobs/reconcile.py
+  spark:
+    build:
+      context: ./spark
+      args: {SPARK_VERSION: "${SPARK_VERSION}", ICEBERG_VERSION: "${ICEBERG_VERSION}"}
+    image: cdcpipeline-spark
+    profiles: [tools]
+    volumes: ["warehouse:/warehouse"]
+    mem_limit: 2g
+
 volumes:
   pgdata:
   redpanda:
+  warehouse:
