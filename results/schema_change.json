@@ -1,8 +1,8 @@
 {
   "same_process_throughout": true,
   "old_files_untouched": true,
-  "files_before": 185,
-  "files_after": 191,
+  "files_before": 181,
+  "files_after": 187,
   "memo": [
     null,
     "string"
@@ -11,14 +11,16 @@
     "int",
     "long"
   ],
-  "transfers_with_memo": 1517,
-  "amounts_too_big_for_int": 134,
+  "transfers_with_memo": 1534,
+  "amounts_too_big_for_int": 122,
   "report": {
     "transfers": {
-      "postgres_rows": 59085,
-      "iceberg_rows": 59085,
+      "postgres_rows": 57984,
+      "iceberg_rows": 57984,
+      "row_count_off": 0,
       "missing": 0,
       "never_in_postgres": 0,
+      "inserted_twice": 0,
       "wrong_values": 0,
       "unexpected_operations": 0,
       "column_problems": [],
@@ -26,13 +28,18 @@
       "duplicate_rows": 0
     },
     "accounts": {
-      "postgres_rows": 259,
-      "iceberg_rows": 118466,
-      "rebuilt_rows": 259,
+      "postgres_rows": 258,
+      "iceberg_rows": 116259,
+      "rebuilt_rows": 258,
+      "row_count_off": 0,
       "missing": 0,
       "missing_changes": 0,
       "never_in_postgres": 0,
+      "versions_seen_twice": 0,
+      "wrong_operations": 0,
       "wrong_values": 0,
+      "wrong_balance_steps": 0,
+      "wrong_deleted_values": 0,
       "column_problems": [],
       "changes_seen_twice": 0,
       "duplicate_rows": 0
