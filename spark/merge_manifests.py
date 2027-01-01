@@ -4,6 +4,8 @@ Only the benchmark uses this, to see how much of the gain from compaction comes 
 """
 from pyspark.sql import SparkSession
 
+from retry import call
+
 spark = SparkSession.builder.appName("merge_manifests").getOrCreate()
 for table in ("accounts", "transfers"):
-    print(table, spark.sql(f"CALL lake.system.rewrite_manifests('changelog.{table}')").first().asDict())
+    print(table, call(spark, f"CALL lake.system.rewrite_manifests('changelog.{table}')"))

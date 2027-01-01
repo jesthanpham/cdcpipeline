@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def compose(*args, check=True, **env):
     r = subprocess.run(["docker", "compose", *args], cwd=ROOT, env=os.environ | env, capture_output=True, text=True)
     if check and r.returncode:
-        raise RuntimeError(f"docker compose {' '.join(args)}\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
+        errors = "\n".join(x[:500] for x in r.stderr.splitlines() if "Exception" in x)[:3000]
+        raise RuntimeError(f"docker compose {' '.join(args)}\n{r.stdout[-3000:]}\n{errors}\n{r.stderr[-3000:]}")
     return r
 
 
