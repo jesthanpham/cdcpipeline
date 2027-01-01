@@ -1,17 +1,16 @@
 # Progress
 
-**On step:** all 7 steps done. Waiting for Jesthan to review.
-
-Checkpoints: Jesthan chose to run past them overnight on 2026-12-31. Each step's "Try it yourself" is in NOTES.md.
+**On step:** audit fixes done. Waiting for Jesthan to see the results before anything is pushed.
 
 ## Done
-- Step 1: compose stack, load script, changes visible in Redpanda.
-- Step 2: naive consumer, Spark check matches with no kills, and the check catches planted damage.
-- Step 3: naive consumer killed 20 times, 2,961 duplicate rows.
-- Step 4: position stored in the Iceberg commit. 80 kills, 0 duplicates, 0 missing.
-- Step 5: column added and column widened while running. Applying the same schema change twice is harmless.
-- Step 6: 60-minute run. 1,344 files to 2, p95 163.7 ms to 28.3 ms.
-- Step 7: README.
+- Steps 1 to 7: the pipeline, the kill tests, the benchmark and the README. See NOTES.md.
+- Stricter Spark check, tested with 10 planted faults.
+- The consumer skips changes Debezium sends again. 3 Debezium kills, 12,008 resent changes skipped, all matched.
+- Manifests are merged while writing.
+- Cleanup job that keeps the saved position.
+- Spark jobs try again when the consumer commits first. Found when compaction crashed during the live test.
+- All tests run again: 20 naive kills gave 3,275 duplicate rows, 80 exactly-once kills gave 0 duplicates and 0 missing.
+- 60-minute benchmark again: 1,328 files to 2, p95 64.3 ms to 24.0 ms (63% lower, was 82% before manifests were merged).
 
-## Next
-- Nothing planned. Known gaps are listed in the README under "What this doesn't prove".
+## Left out on purpose
+- `numeric` columns, one commit across both tables, recovery from a new Debezium snapshot, GitHub Actions.

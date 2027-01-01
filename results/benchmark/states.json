@@ -1,0 +1,50 @@
+{
+  "before": {
+    "accounts": {
+      "metadata": "file:///warehouse/changelog/accounts/metadata/00664-229a282a-8e0b-4e48-8132-2f65a07749b6.metadata.json",
+      "data_files": 664,
+      "manifests": 70,
+      "bytes": 11840615,
+      "rows": 360989
+    },
+    "transfers": {
+      "metadata": "file:///warehouse/changelog/transfers/metadata/00664-524307c8-4482-4384-8c22-cf24d4512025.metadata.json",
+      "data_files": 664,
+      "manifests": 70,
+      "bytes": 7564450,
+      "rows": 180125
+    }
+  },
+  "manifests_merged": {
+    "accounts": {
+      "metadata": "file:/warehouse/changelog/accounts/metadata/00665-f38142e2-4391-4b45-8e9c-fc0d64cc2cad.metadata.json",
+      "data_files": 664,
+      "manifests": 1,
+      "bytes": 11840615,
+      "rows": 360989
+    },
+    "transfers": {
+      "metadata": "file:/warehouse/changelog/transfers/metadata/00665-f767c488-ea55-4d80-adc5-711a3491f86a.metadata.json",
+      "data_files": 664,
+      "manifests": 1,
+      "bytes": 7564450,
+      "rows": 180125
+    }
+  },
+  "after": {
+    "accounts": {
+      "metadata": "file:/warehouse/changelog/accounts/metadata/00666-bf9a5522-03be-4bb4-831f-db4f5af01cce.metadata.json",
+      "data_files": 1,
+      "manifests": 2,
+      "bytes": 7137140,
+      "rows": 360989
+    },
+    "transfers": {
+      "metadata": "file:/warehouse/changelog/transfers/metadata/00666-5576d16f-972a-468a-9315-393a758da664.metadata.json",
+      "data_files": 1,
+      "manifests": 2,
+      "bytes": 3258812,
+      "rows": 180125
+    }
+  }
+}

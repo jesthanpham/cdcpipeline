@@ -1,0 +1,213 @@
+{
+  "minutes": 60.0,
+  "check_before": {
+    "transfers": {
+      "postgres_rows": 180125,
+      "iceberg_rows": 180125,
+      "row_count_off": 0,
+      "missing": 0,
+      "never_in_postgres": 0,
+      "inserted_twice": 0,
+      "wrong_values": 0,
+      "unexpected_operations": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "accounts": {
+      "postgres_rows": 380,
+      "iceberg_rows": 360989,
+      "rebuilt_rows": 380,
+      "row_count_off": 0,
+      "missing": 0,
+      "missing_changes": 0,
+      "never_in_postgres": 0,
+      "versions_seen_twice": 0,
+      "wrong_operations": 0,
+      "wrong_values": 0,
+      "wrong_balance_steps": 0,
+      "wrong_deleted_values": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "match": true
+  },
+  "compaction": {
+    "accounts": {
+      "rewritten_data_files_count": 664,
+      "added_data_files_count": 1,
+      "rewritten_bytes_count": 11840615,
+      "commit_races_lost": 0
+    },
+    "transfers": {
+      "rewritten_data_files_count": 664,
+      "added_data_files_count": 1,
+      "rewritten_bytes_count": 7564450,
+      "commit_races_lost": 0
+    }
+  },
+  "load_average_at_start": [
+    3.38525390625,
+    2.7490234375,
+    2.95166015625
+  ],
+  "benchmark": {
+    "before": {
+      "p95_ms_all_runs": 67.06,
+      "median_ms_all_runs": 46.0,
+      "p95_ms": {
+        "transfers per minute": 69.92,
+        "top 10 senders": 63.56,
+        "10 biggest balances now": 69.08,
+        "one account's history": 68.96,
+        "changes in a 5 minute window": 41.01
+      },
+      "median_ms": {
+        "transfers per minute": 46.93,
+        "top 10 senders": 46.22,
+        "10 biggest balances now": 48.62,
+        "one account's history": 48.07,
+        "changes in a 5 minute window": 31.5
+      }
+    },
+    "manifests_merged": {
+      "p95_ms_all_runs": 36.14,
+      "median_ms_all_runs": 25.43,
+      "p95_ms": {
+        "transfers per minute": 40.79,
+        "top 10 senders": 36.25,
+        "10 biggest balances now": 33.71,
+        "one account's history": 38.09,
+        "changes in a 5 minute window": 21.5
+      },
+      "median_ms": {
+        "transfers per minute": 27.06,
+        "top 10 senders": 24.45,
+        "10 biggest balances now": 27.43,
+        "one account's history": 24.88,
+        "changes in a 5 minute window": 11.02
+      }
+    },
+    "after": {
+      "p95_ms_all_runs": 23.99,
+      "median_ms_all_runs": 8.01,
+      "p95_ms": {
+        "transfers per minute": 27.3,
+        "top 10 senders": 8.51,
+        "10 biggest balances now": 23.08,
+        "one account's history": 8.51,
+        "changes in a 5 minute window": 10.06
+      },
+      "median_ms": {
+        "transfers per minute": 22.64,
+        "top 10 senders": 6.77,
+        "10 biggest balances now": 16.77,
+        "one account's history": 6.78,
+        "changes in a 5 minute window": 7.84
+      }
+    },
+    "before_again": {
+      "p95_ms_all_runs": 64.28,
+      "median_ms_all_runs": 46.11,
+      "p95_ms": {
+        "transfers per minute": 64.28,
+        "top 10 senders": 62.17,
+        "10 biggest balances now": 65.8,
+        "one account's history": 63.32,
+        "changes in a 5 minute window": 50.58
+      },
+      "median_ms": {
+        "transfers per minute": 48.72,
+        "top 10 senders": 44.79,
+        "10 biggest balances now": 48.1,
+        "one account's history": 48.96,
+        "changes in a 5 minute window": 31.77
+      }
+    }
+  },
+  "tables": {
+    "before": {
+      "accounts": {
+        "metadata": "file:///warehouse/changelog/accounts/metadata/00664-229a282a-8e0b-4e48-8132-2f65a07749b6.metadata.json",
+        "data_files": 664,
+        "manifests": 70,
+        "bytes": 11840615,
+        "rows": 360989
+      },
+      "transfers": {
+        "metadata": "file:///warehouse/changelog/transfers/metadata/00664-524307c8-4482-4384-8c22-cf24d4512025.metadata.json",
+        "data_files": 664,
+        "manifests": 70,
+        "bytes": 7564450,
+        "rows": 180125
+      }
+    },
+    "manifests_merged": {
+      "accounts": {
+        "metadata": "file:/warehouse/changelog/accounts/metadata/00665-f38142e2-4391-4b45-8e9c-fc0d64cc2cad.metadata.json",
+        "data_files": 664,
+        "manifests": 1,
+        "bytes": 11840615,
+        "rows": 360989
+      },
+      "transfers": {
+        "metadata": "file:/warehouse/changelog/transfers/metadata/00665-f767c488-ea55-4d80-adc5-711a3491f86a.metadata.json",
+        "data_files": 664,
+        "manifests": 1,
+        "bytes": 7564450,
+        "rows": 180125
+      }
+    },
+    "after": {
+      "accounts": {
+        "metadata": "file:/warehouse/changelog/accounts/metadata/00666-bf9a5522-03be-4bb4-831f-db4f5af01cce.metadata.json",
+        "data_files": 1,
+        "manifests": 2,
+        "bytes": 7137140,
+        "rows": 360989
+      },
+      "transfers": {
+        "metadata": "file:/warehouse/changelog/transfers/metadata/00666-5576d16f-972a-468a-9315-393a758da664.metadata.json",
+        "data_files": 1,
+        "manifests": 2,
+        "bytes": 3258812,
+        "rows": 180125
+      }
+    }
+  },
+  "resumed_after_compaction": "exactly_once consumer starting at {'cdc.public.accounts': 360989, 'cdc.public.transfers': 180125}",
+  "check_after": {
+    "transfers": {
+      "postgres_rows": 180352,
+      "iceberg_rows": 180352,
+      "row_count_off": 0,
+      "missing": 0,
+      "never_in_postgres": 0,
+      "inserted_twice": 0,
+      "wrong_values": 0,
+      "unexpected_operations": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "accounts": {
+      "postgres_rows": 380,
+      "iceberg_rows": 361442,
+      "rebuilt_rows": 380,
+      "row_count_off": 0,
+      "missing": 0,
+      "missing_changes": 0,
+      "never_in_postgres": 0,
+      "versions_seen_twice": 0,
+      "wrong_operations": 0,
+      "wrong_values": 0,
+      "wrong_balance_steps": 0,
+      "wrong_deleted_values": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "match": true
+  }
+}

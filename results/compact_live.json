@@ -1,232 +1,372 @@
-[
-  {
-    "compaction": {
-      "accounts": {
-        "rewritten_data_files_count": 207,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 3819499
+{
+  "rounds": [
+    {
+      "compaction": {
+        "accounts": {
+          "rewritten_data_files_count": 14,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 5041988,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "rewritten_data_files_count": 14,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 9268995,
+          "commit_races_lost": 0
+        }
       },
-      "transfers": {
-        "rewritten_data_files_count": 203,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 6279684
+      "cleanup": {
+        "accounts": {
+          "snapshots_before": 15,
+          "snapshots_after": 1,
+          "data_files_deleted": 14,
+          "manifests_deleted": 28,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "snapshots_before": 15,
+          "snapshots_after": 1,
+          "data_files_deleted": 14,
+          "manifests_deleted": 28,
+          "unused_files_deleted": 1,
+          "commit_races_lost": 0
+        }
+      },
+      "commit_races_lost": 0,
+      "newest_snapshot_at_kill": {
+        "accounts": "append",
+        "transfers": "append"
+      },
+      "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 251404, 'cdc.public.transfers': 125457}",
+      "report": {
+        "transfers": {
+          "postgres_rows": 125731,
+          "iceberg_rows": 125731,
+          "row_count_off": 0,
+          "missing": 0,
+          "never_in_postgres": 0,
+          "inserted_twice": 0,
+          "wrong_values": 0,
+          "unexpected_operations": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "accounts": {
+          "postgres_rows": 326,
+          "iceberg_rows": 251952,
+          "rebuilt_rows": 326,
+          "row_count_off": 0,
+          "missing": 0,
+          "missing_changes": 0,
+          "never_in_postgres": 0,
+          "versions_seen_twice": 0,
+          "wrong_operations": 0,
+          "wrong_values": 0,
+          "wrong_balance_steps": 0,
+          "wrong_deleted_values": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "match": true
       }
     },
-    "commit_races_lost": 0,
-    "newest_snapshot_at_kill": {
-      "accounts": "replace",
-      "transfers": "replace"
-    },
-    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 124533, 'cdc.public.transfers': 62114}",
-    "report": {
-      "transfers": {
-        "postgres_rows": 62464,
-        "iceberg_rows": 62464,
-        "missing": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "unexpected_operations": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
+    {
+      "compaction": {
+        "accounts": {
+          "rewritten_data_files_count": 12,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 5152685,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "rewritten_data_files_count": 12,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 9496286,
+          "commit_races_lost": 1
+        }
       },
-      "accounts": {
-        "postgres_rows": 262,
-        "iceberg_rows": 125232,
-        "rebuilt_rows": 262,
-        "missing": 0,
-        "missing_changes": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
+      "cleanup": {
+        "accounts": {
+          "snapshots_before": 14,
+          "snapshots_after": 1,
+          "data_files_deleted": 12,
+          "manifests_deleted": 24,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "snapshots_before": 13,
+          "snapshots_after": 1,
+          "data_files_deleted": 12,
+          "manifests_deleted": 24,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        }
       },
-      "match": true
-    }
-  },
-  {
-    "compaction": {
-      "accounts": {
-        "rewritten_data_files_count": 11,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 2475239
+      "commit_races_lost": 0,
+      "newest_snapshot_at_kill": {
+        "accounts": "append",
+        "transfers": "append"
       },
-      "transfers": {
-        "rewritten_data_files_count": 10,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 3907986
+      "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 257757, 'cdc.public.transfers': 128399}",
+      "report": {
+        "transfers": {
+          "postgres_rows": 128766,
+          "iceberg_rows": 128766,
+          "row_count_off": 0,
+          "missing": 0,
+          "never_in_postgres": 0,
+          "inserted_twice": 0,
+          "wrong_values": 0,
+          "unexpected_operations": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "accounts": {
+          "postgres_rows": 329,
+          "iceberg_rows": 258030,
+          "rebuilt_rows": 329,
+          "row_count_off": 0,
+          "missing": 0,
+          "missing_changes": 0,
+          "never_in_postgres": 0,
+          "versions_seen_twice": 0,
+          "wrong_operations": 0,
+          "wrong_values": 0,
+          "wrong_balance_steps": 0,
+          "wrong_deleted_values": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "match": true
       }
     },
-    "commit_races_lost": 0,
-    "newest_snapshot_at_kill": {
-      "accounts": "replace",
-      "transfers": "replace"
-    },
-    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 129623, 'cdc.public.transfers': 64656}",
-    "report": {
-      "transfers": {
-        "postgres_rows": 65047,
-        "iceberg_rows": 65047,
-        "missing": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "unexpected_operations": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
+    {
+      "compaction": {
+        "accounts": {
+          "rewritten_data_files_count": 13,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 5283188,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "rewritten_data_files_count": 12,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 9766698,
+          "commit_races_lost": 0
+        }
       },
-      "accounts": {
-        "postgres_rows": 265,
-        "iceberg_rows": 130406,
-        "rebuilt_rows": 265,
-        "missing": 0,
-        "missing_changes": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
+      "cleanup": {
+        "accounts": {
+          "snapshots_before": 13,
+          "snapshots_after": 2,
+          "data_files_deleted": 13,
+          "manifests_deleted": 26,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "snapshots_before": 13,
+          "snapshots_after": 1,
+          "data_files_deleted": 12,
+          "manifests_deleted": 24,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        }
       },
-      "match": true
-    }
-  },
-  {
-    "compaction": {
-      "accounts": {
-        "rewritten_data_files_count": 10,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 2563227
+      "commit_races_lost": 0,
+      "newest_snapshot_at_kill": {
+        "accounts": "append",
+        "transfers": "append"
       },
-      "transfers": {
-        "rewritten_data_files_count": 10,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 4138486
+      "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 263316, 'cdc.public.transfers': 131405}",
+      "report": {
+        "transfers": {
+          "postgres_rows": 131798,
+          "iceberg_rows": 131798,
+          "row_count_off": 0,
+          "missing": 0,
+          "never_in_postgres": 0,
+          "inserted_twice": 0,
+          "wrong_values": 0,
+          "unexpected_operations": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "accounts": {
+          "postgres_rows": 332,
+          "iceberg_rows": 264102,
+          "rebuilt_rows": 332,
+          "row_count_off": 0,
+          "missing": 0,
+          "missing_changes": 0,
+          "never_in_postgres": 0,
+          "versions_seen_twice": 0,
+          "wrong_operations": 0,
+          "wrong_values": 0,
+          "wrong_balance_steps": 0,
+          "wrong_deleted_values": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "match": true
       }
     },
-    "commit_races_lost": 0,
-    "newest_snapshot_at_kill": {
-      "accounts": "replace",
-      "transfers": "replace"
-    },
-    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 134822, 'cdc.public.transfers': 67252}",
-    "report": {
-      "transfers": {
-        "postgres_rows": 67592,
-        "iceberg_rows": 67592,
-        "missing": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "unexpected_operations": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
+    {
+      "compaction": {
+        "accounts": {
+          "rewritten_data_files_count": 12,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 5405739,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "rewritten_data_files_count": 12,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 10031578,
+          "commit_races_lost": 1
+        }
       },
-      "accounts": {
-        "postgres_rows": 268,
-        "iceberg_rows": 135502,
-        "rebuilt_rows": 268,
-        "missing": 0,
-        "missing_changes": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
+      "cleanup": {
+        "accounts": {
+          "snapshots_before": 14,
+          "snapshots_after": 1,
+          "data_files_deleted": 12,
+          "manifests_deleted": 24,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "snapshots_before": 13,
+          "snapshots_after": 1,
+          "data_files_deleted": 12,
+          "manifests_deleted": 24,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        }
       },
-      "match": true
-    }
-  },
-  {
-    "compaction": {
-      "accounts": {
-        "rewritten_data_files_count": 10,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 2694780
+      "commit_races_lost": 0,
+      "newest_snapshot_at_kill": {
+        "accounts": "append",
+        "transfers": "append"
       },
-      "transfers": {
-        "rewritten_data_files_count": 10,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 4362533
+      "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 269943, 'cdc.public.transfers': 134714}",
+      "report": {
+        "transfers": {
+          "postgres_rows": 134851,
+          "iceberg_rows": 134851,
+          "row_count_off": 0,
+          "missing": 0,
+          "never_in_postgres": 0,
+          "inserted_twice": 0,
+          "wrong_values": 0,
+          "unexpected_operations": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "accounts": {
+          "postgres_rows": 335,
+          "iceberg_rows": 270216,
+          "rebuilt_rows": 335,
+          "row_count_off": 0,
+          "missing": 0,
+          "missing_changes": 0,
+          "never_in_postgres": 0,
+          "versions_seen_twice": 0,
+          "wrong_operations": 0,
+          "wrong_values": 0,
+          "wrong_balance_steps": 0,
+          "wrong_deleted_values": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "match": true
       }
     },
-    "commit_races_lost": 0,
-    "newest_snapshot_at_kill": {
-      "accounts": "replace",
-      "transfers": "replace"
-    },
-    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 139904, 'cdc.public.transfers': 69790}",
-    "report": {
-      "transfers": {
-        "postgres_rows": 70112,
-        "iceberg_rows": 70112,
-        "missing": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "unexpected_operations": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
+    {
+      "compaction": {
+        "accounts": {
+          "rewritten_data_files_count": 14,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 5542727,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "rewritten_data_files_count": 15,
+          "added_data_files_count": 1,
+          "rewritten_bytes_count": 10362407,
+          "commit_races_lost": 0
+        }
       },
-      "accounts": {
-        "postgres_rows": 270,
-        "iceberg_rows": 140549,
-        "rebuilt_rows": 270,
-        "missing": 0,
-        "missing_changes": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
+      "cleanup": {
+        "accounts": {
+          "snapshots_before": 15,
+          "snapshots_after": 1,
+          "data_files_deleted": 14,
+          "manifests_deleted": 28,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        },
+        "transfers": {
+          "snapshots_before": 15,
+          "snapshots_after": 1,
+          "data_files_deleted": 15,
+          "manifests_deleted": 30,
+          "unused_files_deleted": 0,
+          "commit_races_lost": 0
+        }
       },
-      "match": true
-    }
-  },
-  {
-    "compaction": {
-      "accounts": {
-        "rewritten_data_files_count": 10,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 2795855
+      "commit_races_lost": 0,
+      "newest_snapshot_at_kill": {
+        "accounts": "append",
+        "transfers": "append"
       },
-      "transfers": {
-        "rewritten_data_files_count": 10,
-        "added_data_files_count": 1,
-        "rewritten_bytes_count": 4577940
+      "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 275523, 'cdc.public.transfers': 137500}",
+      "report": {
+        "transfers": {
+          "postgres_rows": 137869,
+          "iceberg_rows": 137869,
+          "row_count_off": 0,
+          "missing": 0,
+          "never_in_postgres": 0,
+          "inserted_twice": 0,
+          "wrong_values": 0,
+          "unexpected_operations": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "accounts": {
+          "postgres_rows": 338,
+          "iceberg_rows": 276260,
+          "rebuilt_rows": 338,
+          "row_count_off": 0,
+          "missing": 0,
+          "missing_changes": 0,
+          "never_in_postgres": 0,
+          "versions_seen_twice": 0,
+          "wrong_operations": 0,
+          "wrong_values": 0,
+          "wrong_balance_steps": 0,
+          "wrong_deleted_values": 0,
+          "column_problems": [],
+          "changes_seen_twice": 0,
+          "duplicate_rows": 0
+        },
+        "match": true
       }
-    },
-    "commit_races_lost": 0,
-    "newest_snapshot_at_kill": {
-      "accounts": "replace",
-      "transfers": "replace"
-    },
-    "resumed": "exactly_once consumer starting at {'cdc.public.accounts': 144899, 'cdc.public.transfers': 72284}",
-    "report": {
-      "transfers": {
-        "postgres_rows": 72644,
-        "iceberg_rows": 72644,
-        "missing": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "unexpected_operations": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
-      },
-      "accounts": {
-        "postgres_rows": 273,
-        "iceberg_rows": 145619,
-        "rebuilt_rows": 273,
-        "missing": 0,
-        "missing_changes": 0,
-        "never_in_postgres": 0,
-        "wrong_values": 0,
-        "column_problems": [],
-        "changes_seen_twice": 0,
-        "duplicate_rows": 0
-      },
-      "match": true
     }
-  }
-]
+  ],
+  "strays_left": [
+    "stray-new.parquet"
+  ]
+}

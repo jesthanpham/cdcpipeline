@@ -5,10 +5,10 @@ Copies every change from a live Postgres database into Iceberg tables as it happ
 | | Result |
 |---|---|
 | Consumer kills, with a full check after each one | 80, at 4 different points |
-| Missing or duplicate rows after those kills | 0 |
-| Duplicate rows from the simple version, 20 kills | 2,961 |
-| Data files, before and after compaction | 1,344 → 2 |
-| p95 query time, before and after compaction | 164 ms → 28 ms (82% lower) |
+| Missing or duplicate rows after those kills (Redpanda to Iceberg) | 0 |
+| Duplicate rows from the simple version, 20 kills | 3,275 |
+| Data files, before and after compaction | 1,328 → 2 |
+| p95 query time (warm cache), before and after compaction | 64 ms → 24 ms (63% lower) |
 
 p95 means 95 out of 100 runs were at least this fast. Everything ran on one Mac. [What this doesn't prove](#what-this-doesnt-prove) is worth reading.
 
@@ -44,6 +44,8 @@ The Iceberg tables are changelogs: one row per change, with the operation, the n
 
 **The trick.** Each Iceberg snapshot can carry small notes. The consumer writes its next Redpanda position there, in the same commit as the data. A commit either happens or it doesn't, so the data and the position can't disagree. On restart the consumer asks Iceberg where it was, never Redpanda.
 
+This makes the step **from Redpanda to Iceberg** exactly-once. It is not a promise about the whole path from Postgres. See [when Debezium crashes](#when-debezium-crashes).
+
 ## Kill results
 
 The consumer is killed with SIGKILL at an exact point, while the load keeps writing. Then it restarts, catches up, and a Spark job compares Postgres with Iceberg.
@@ -51,15 +53,28 @@ The consumer is killed with SIGKILL at an exact point, while the load keeps writ
 | Killed | Simple version: kills | duplicate rows | Fixed version: kills | duplicate rows | missing rows, both |
 |---|---|---|---|---|---|
 | in the middle of writing a data file | 5 | 0 | 20 | 0 | 0 |
-| after the Iceberg commit, before Redpanda is told | 5 | **1,656** | 20 | 0 | 0 |
+| after the Iceberg commit, before Redpanda is told | 5 | **1,982** | 20 | 0 | 0 |
 | during a schema change, before its commit | 5 | 0 | 20 | 0 | 0 |
-| right after committing a schema change | 5 | **1,305** | 20 | 0 | 0 |
+| right after committing a schema change | 5 | **1,293** | 20 | 0 | 0 |
 
 The simple version saves its position in Redpanda after writing to Iceberg. A kill before the commit does no harm, because nothing was saved. A kill after it means the same batch gets written twice.
 
-By the end of the 80 kills the fixed version held 56,055 transfers and 112,398 account changes, all matching. Another 5 kills right after a live compaction also matched.
+By the end of the 80 kills the fixed version held 56,091 transfers and 112,470 account changes, all matching. Another 5 kills right after a live compaction and cleanup also matched.
 
-**Who decides it's correct?** `spark/reconcile.py`, which reads both sides itself. It looks for rows that are missing, never existed in Postgres, have wrong values, or appear twice. It rebuilds `accounts` from the changelog, and checks that no update in the middle of a row's history was lost. I also damaged the copy in four known ways and it reported exactly those four (`results/judge.json`).
+**Who decides it's correct?** `spark/reconcile.py`, which reads both sides itself. It looks for rows that are missing, never existed in Postgres, have wrong values, or appear twice, whatever their LSN. It rebuilds `accounts` from the changelog and compares it with Postgres. Postgres only knows today's balance, so old balances are checked another way: each change in balance must equal the transfers made in the same transaction.
+
+The checker is tested too. `scripts/test_judge.py` plants ten faults, one at a time, and it catches all ten (`results/judge.json`). An earlier version of the check missed some of these, including a transfer stored twice with a different LSN. An audit found that, and the results here are all from the stricter check.
+
+## When Debezium crashes
+
+Debezium saves its place about once a minute. What happens depends on when it dies:
+
+- **After its first save:** it sends some changes again. The consumer skips a change if that exact one (LSN, transaction, operation and row id) is already in Iceberg. I killed Debezium 3 times this way. It sent 12,008 changes again, all of them were skipped, and the check matched each time.
+- **Before its first save, or if it loses its replication slot:** it starts over with a fresh copy of every row, called a snapshot. Those rows have new LSNs, so the consumer can't tell they are repeats. The copy ends up with rows stored twice, and can miss changes that happened in between. **This is not handled.** The check fails and says so. The fix is to rebuild the Iceberg tables.
+
+Why not just skip everything with an LSN lower than the highest one saved? Because changes arrive in the order transactions commit. One that starts early and commits late brings lower LSNs than rows already saved, and that rule would throw it away. The test keeps a slow transaction open to cover this.
+
+The 80 kills above also fail if the consumer skips anything at all. Otherwise this rule could hide a broken saved position.
 
 ## Schema changes
 
@@ -67,29 +82,35 @@ While everything ran, I added a column (`memo`) and widened another (`amount_cen
 
 ## Compaction results
 
-The small files are real and come from this design: the consumer commits **every 5 seconds**, and each commit writes at least one new file per table. That was the normal setting, not something turned down to make compaction look good. After 60 minutes at 50 transfers per second:
+The small files are real and come from this design: the consumer commits **every 5 seconds**, and each commit writes at least one new file per table. After 60 minutes at 50 transfers per second:
 
 | | Before | After |
 |---|---|---|
-| Files in `changelog.transfers` (180,302 rows) | 672 (7.6 MB) | 1 (3.3 MB) |
-| Files in `changelog.accounts` (361,343 rows) | 672 (11.9 MB) | 1 (7.2 MB) |
+| Files in `changelog.transfers` (180,125 rows) | 664 (7.6 MB) | 1 (3.3 MB) |
+| Files in `changelog.accounts` (360,989 rows) | 664 (11.8 MB) | 1 (7.1 MB) |
 
-p95 time for five DuckDB queries, 100 runs each:
+Two things change here, so I timed them one at a time. A **manifest** is a list of data files, and a query has to read those lists before it reads any data. "Lists merged" has the same 1,328 data files, with the lists combined into one per table.
 
-| Query | Before | Before, run again | After |
-|---|---|---|---|
-| Transfers per minute | 162 ms | 160 ms | 29 ms |
-| Top 10 senders | 164 ms | 159 ms | 12 ms |
-| 10 biggest balances now | 162 ms | 161 ms | 23 ms |
-| One account's history | 166 ms | 161 ms | 22 ms |
-| Changes in a 5 minute window | 143 ms | 157 ms | 16 ms |
-| **All 500 runs together** | **163.7 ms** | **160.9 ms** | **28.3 ms** |
+p95 time for five DuckDB queries, 100 runs each, warm cache:
 
-"Before, run again" shows how much the numbers move with nothing changed. The drop is 82.7% against the first run and 82.4% against the second, so I quote 82%. The queries gave the same answers before and after.
+| Query | Before | Before, run again | Lists merged | Compacted |
+|---|---|---|---|---|
+| Transfers per minute | 70 ms | 64 ms | 41 ms | 27 ms |
+| Top 10 senders | 64 ms | 62 ms | 36 ms | 9 ms |
+| 10 biggest balances now | 69 ms | 66 ms | 34 ms | 23 ms |
+| One account's history | 69 ms | 63 ms | 38 ms | 9 ms |
+| Changes in a 5 minute window | 41 ms | 51 ms | 22 ms | 10 ms |
+| **All 500 runs together** | **67.1 ms** | **64.3 ms** | **36.1 ms** | **24.0 ms** |
+
+"Before, run again" shows how much the numbers move with nothing changed. The drop is 64% against the first run and 63% against the second, so I quote 63%. About 70% of that came from merging the lists, and the rest from merging the data files. The queries gave the same answers every time.
+
+**An earlier version of this page said 82%** (164 ms to 28 ms). That was true, but the "before" was slower than it needed to be: PyIceberg doesn't merge those lists unless you ask, and I hadn't. Now the consumer merges them as it writes, which leaves 70 per table instead of one per commit. So the starting point is faster, and compaction has less left to fix. The old results are in `results/benchmark_merging_off`. To run it that way, set `MERGE_MANIFESTS=false` in `.env`.
 
 A longer commit interval would make fewer files and a smaller gain, but the copy would run further behind.
 
 **Why Spark for this?** PyIceberg 0.12.0 can expire old snapshots, but I found no compaction in its docs or source. Spark has it built in (`rewrite_data_files`, used here with default settings).
+
+**Cleanup.** Compaction leaves the old files behind for old snapshots. `spark/maintain.py` forgets old snapshots, then deletes files no table uses and that are more than 3 days old. It can run while the consumer writes.
 
 ## Run it
 
@@ -102,16 +123,20 @@ python3 scripts/check.py
 
 The check pauses the load, compares, starts it again, and prints `MATCH`.
 
-To get the numbers above again (each command except the third **wipes this project's data first**):
+To get the numbers above again (each command except the schema, live compaction and race tests **wipes this project's data first**):
 
 ```bash
 python3 scripts/kill_test.py --mode naive --rounds 5            # about 12 minutes
 python3 scripts/kill_test.py --mode exactly_once --rounds 20    # about 45 minutes
 python3 scripts/schema_test.py                                  # a few minutes, once per fresh database
+python3 scripts/compact_live_test.py                            # about 7 minutes, compacts and cleans up during writes, then kills
+python3 scripts/race_test.py                                    # a few minutes, forces two programs to commit at once
+python3 scripts/debezium_kill_test.py                           # about 9 minutes
+python3 scripts/test_judge.py                                   # about 5 minutes, does the checker catch damage?
 python3 scripts/benchmark.py --minutes 60                       # about 65 minutes
 ```
 
-Also there: `scripts/test_judge.py` (does the checker catch damage?), `scripts/compact_live_test.py` (compact while the consumer writes, then kill it), and unit tests with `docker compose run --rm tools python -m pytest -q tests`.
+Unit tests: `docker compose run --rm tools python -m pytest -q tests`. Compact and clean up by hand: `docker compose run --rm spark /jobs/compact.py`, then `/jobs/maintain.py`.
 
 Raw results are in [`results/`](results). Running a script again overwrites them. The load is seeded, but timing varies, so row counts and milliseconds will differ a bit. Zero should stay zero.
 
@@ -134,12 +159,16 @@ Pinned in `.env`, `app/requirements.txt` and the Dockerfiles. Every number here 
 
 ## What this doesn't prove
 
-- **Only the consumer was killed.** If Debezium or Redpanda crashes, Debezium can send a change twice under a new Redpanda position. The consumer would write it twice. The check would report it, but nothing here prevents it.
+- **It isn't exactly-once from end to end.** Only Redpanda to Iceberg is. A new Debezium snapshot stores rows twice. I never tested a Redpanda crash.
+- **The two tables commit separately.** Someone reading in between can see a transfer before the account balances it changed, or the other way round.
+- **`TRUNCATE` is ignored.** Debezium leaves it out by default, so Iceberg keeps the rows. The check would report them as never in Postgres.
+- **Not every column type works.** Supported: `boolean`, `smallint`, `integer`, `bigint`, `real`, `double precision`, `text`, `varchar` and `timestamptz`. Anything else, including `numeric`, `date` and `timestamp`, stops the consumer with an error instead of guessing. Money here is whole cents in a `bigint`.
 - **It's small.** One Mac, about 150 changes a second, one consumer, one partition per topic. It says nothing about large scale.
 - **The query times are from a warm cache.** Files were already in memory and on a local disk. On cloud storage the numbers would be different.
-- **Snapshot cleanup needs care.** The position lives in snapshots. If cleanup leaves only compaction snapshots, the position is gone, and the consumer refuses to start rather than guess.
+- **Snapshot cleanup needs care.** The position lives in a snapshot, and the consumer walks back to find it. `spark/maintain.py` keeps that snapshot and everything after it. Another cleanup tool might not, and then the consumer refuses to start rather than guess.
+- **Cleanup isn't scheduled.** Compaction and cleanup run when you start them.
 - **A column added with a default value isn't fully copied.** Postgres fills in old rows without logging each one, so CDC never sees it. The check would report the difference.
-- **One gap in the check:** an account created and deleted without either change reaching Iceberg would go unnoticed.
-- **The consumer losing a commit race to compaction** never happened in the live tests. That path is only covered by unit tests.
+- **Gaps in the check:** Postgres keeps no history, so a wrong old `owner` or `updated_at`, or a wrong `cdc_ts`, would go unnoticed. So would an account that was opened and closed without a single transfer, if both changes were lost.
+- **Lost commit races are rare, so I had to force them.** When two programs commit to a table at once, one loses and has to try again. In the forced test the consumer and Spark each lost one race. Spark also lost two by itself in the live compaction test. All recovered and the check matched.
 
 Notes on each part, with interview questions, are in [NOTES.md](NOTES.md).
