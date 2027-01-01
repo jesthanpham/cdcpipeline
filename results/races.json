@@ -1,0 +1,37 @@
+{
+  "spark_races_lost": 1,
+  "consumer_races_lost": 1,
+  "report": {
+    "transfers": {
+      "postgres_rows": 122323,
+      "iceberg_rows": 122323,
+      "row_count_off": 0,
+      "missing": 0,
+      "never_in_postgres": 0,
+      "inserted_twice": 0,
+      "wrong_values": 0,
+      "unexpected_operations": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "accounts": {
+      "postgres_rows": 322,
+      "iceberg_rows": 245127,
+      "rebuilt_rows": 322,
+      "row_count_off": 0,
+      "missing": 0,
+      "missing_changes": 0,
+      "never_in_postgres": 0,
+      "versions_seen_twice": 0,
+      "wrong_operations": 0,
+      "wrong_values": 0,
+      "wrong_balance_steps": 0,
+      "wrong_deleted_values": 0,
+      "column_problems": [],
+      "changes_seen_twice": 0,
+      "duplicate_rows": 0
+    },
+    "match": true
+  }
+}
